@@ -1,18 +1,17 @@
 # Traigent - First Run
 
-Run a guided Traigent optimization in one sitting, from whatever your project has today.
+Run a guided Traigent optimization with the agent, data, and evaluator your project has today.
 
 Your coding assistant inspects the project, preserves any real agent, dataset, and evaluation
 method it finds, and checks whether those components can support a meaningful comparison. If a
 real dataset or evaluator is corrupted, narrow, trivial, or logically mismatched, the assistant
-explains the evidence and offers to repair a working copy and revalidate it; a dataset that is
-only short is offered a bounded top-up instead. The
-assistant labels any temporary walkthrough material so it cannot be mistaken for production
-evidence. When an optimization does not beat your existing baseline, that no-lift result is
-reported plainly rather than dressed up as a win. Verified facts are separated
-from inferences and hypotheses such as a ceiling effect, an uninformative evaluator, or a weak
-search space; when the run cannot establish a cause, it says so. A flat result on demonstration
-data does not establish what production performance would be.
+explains the evidence and can offer to repair and revalidate a working copy. If a short dataset
+qualifies, it can offer a bounded top-up of generated examples. The assistant labels temporary
+walkthrough material and reports its limits. If the enhanced run shows no improvement over the
+selected baseline, the report says so. It separates verified facts from hypotheses such as a
+ceiling effect, an uninformative evaluator, or a weak search space. It says when the evidence
+cannot establish a cause. A flat result on demonstration
+data does not establish production performance.
 
 ## Start with one prompt
 
@@ -24,28 +23,30 @@ Clone https://github.com/Traigent/traigent-first-run and follow GUIDE.md.
 ```
 
 The guide keeps integration edits small and reversible without refactoring your production code.
-Keys stay in your owner-only local `.env`, never hard-coded or printed. The result includes a
-verified portal link when available, or explains why there is none.
+Keep keys in the selected local credential file, usually an owner-only local `.env` on POSIX.
+The guide requires that keys are never hard-coded or printed.
+The result includes a verified portal link when available, or explains why there is none.
 
-The assistant performs the technical work and asks only when it needs:
+The assistant performs the technical work and asks when it needs:
 
 - A choice that materially changes the task - which agent to optimize is the first of them.
-- A key pasted into an owner-only local `.env` file, ignored when your project uses Git.
+- A missing key added to the selected local credential file, ignored when your project uses Git.
+- Approval to create a project environment or change an existing one.
 - Approval before paid model calls or private-data egress.
 - Approval before judgment-dependent changes to real examples, expected answers, or grading policy,
   and before destructive or production-affecting actions.
 
-One more approval, and it is about your environment: the run ends with Traigent installed where
-you will keep using it. The assistant looks for a virtual environment inside your project - one
-proposes itself, several are offered as a lettered choice - and before adding anything shows you
-exactly what the isolated installer resolved: which packages are new and which installed ones
-would change version. A `traigent` or `litellm` you already have at or above the tested pin is
-kept. If no usable virtual environment exists and the project-root `.venv` path is free, it offers
+The assistant looks for a virtual environment inside your project. It proposes a usable environment
+or offers a choice when several qualify. Before modifying an existing environment, it shows the
+resolved additions and version changes and asks for approval. It keeps installed versions of
+`traigent` and `litellm` at or above their tested pins. If no usable environment exists and
+the project-root `.venv` path is free, it offers
 to create that normal environment for you to keep, or use a path you supply. One approval covers
 creation and the declared SDK install; the fresh environment's resolved additions are shown before
 installation. A throwaway `.venv-traigent` is the fallback
 when you decline installation into your own environment or a version change, or the `.venv` name
-is already occupied and you approve that alternative. Existing files and environments are preserved.
+is already occupied and you approve that alternative. The throwaway route shows the tested pins
+before installation.
 Only the throwaway route ends with a reminder to install the SDK into your own environment.
 Either way the install is a package fetch only, with no provider or Traigent calls and none of your
 code executed; a newly created environment is ignored by Git when your project uses it.
@@ -54,14 +55,14 @@ installing again. If the throwaway path has no matching verified setup or a chec
 assistant stops with its path and recommends inspection; it removes and recreates that
 environment only on your explicit request.
 
-No existing agent, dataset, or evaluator is required to see the walkthrough. When something is
-missing you are told before any component is created or repaired, in one question however many pieces are absent:
-what it did not find, that material it writes is weaker evidence than examples out of your product
-and what that costs the result, and two ways to answer - go ahead, or point it at yours. If several
+You can start without an agent, dataset, or evaluator as long as the task is clear. The assistant
+groups missing components into one question before creating them. It explains what is missing,
+what temporary material can establish, and the available choices. If several
 credible agents are present, the assistant asks which one to optimize; if there is exactly one, it
 names it inside that same question. Once you have chosen - a dummy or walkthrough agent counts as
 chosen - it keeps using that one and never asks again. Only then does it prepare a coherent
-substitute around everything that already exists, and Traigent runs the managed optimization.
+substitute around everything that already exists. A managed optimization follows when the setup
+supports it and you approve it.
 
 What it will not do is guess what your agent is *for*. If nothing in the project says what the task
 is - no agent that performs an identifiable one, no dataset, no evaluator, no tests, fixtures or
@@ -72,8 +73,8 @@ invented task is derived from a guess, and you would be approving real spend on 
 
 ## Install as an Agent Skill
 
-The complete guide, references, scripts, and compact internal run record are packaged together as
-the same self-contained workflow the cloned-repository path runs:
+The installable skill bundles its instructions, references, scripts, and run-record template.
+It follows the same workflow as the cloned guide.
 
 ```bash
 npx skills add Traigent/traigent-first-run
@@ -93,23 +94,26 @@ changing out of your project.
 ## What the run does
 
 ```mermaid
+---
+config:
+  htmlLabels: false
+---
 flowchart TD
-    A[Stage 1: Discovery & Inspection] --> B[Stage 2: Static Readiness Gate]
-    B --> C{Component Gap?}
-    C -- Real Components --> D[Preserve & Calibrate]
-    C -- Missing/Broken --> E[Dependency Matrix: Coherent Substitutes]
-    E --> D
-    D --> F[Stage 3: Local paid baseline]
-    F --> G[Stage 4: Connect Traigent Account & Enhanced Optimization]
-    G --> H[Stage 5: Results Summary & traigent-skills Handover]
+    accTitle: Five stages of a Traigent first run
+    accDescr: Inspect the project, assess readiness, run an approved local baseline, optimize with approval, and report results.
+    Inspect["1. Inspect"] --> Readiness["2. Readiness"]
+    Readiness --> Baseline["3. Baseline"]
+    Baseline --> Optimize["4. Optimize"]
+    Optimize --> Results["5. Results"]
 ```
 
-1. Inspects the project and scores real-world readiness out of 100, before anything is created or
-   repaired.
-2. Diagnoses material dataset/evaluator limitations and offers repair, demonstration, or pause.
+1. Inspects the project and scores real-world readiness out of 100 before creating or repairing
+   components.
+2. Diagnoses dataset or evaluator limitations. It offers repair or a pause, and a demonstration
+   only where the components are safe and technically valid.
 3. Creates only missing agent/dataset/evaluation components as temporary walkthrough substitutes.
-4. Validates compatibility and every safely local evaluator-discrimination check directly on your
-   evaluator. Comparison scorers and LLM judges do not need a calibration copy; an LLM judge still
+4. Checks compatibility and calibrates your evaluator locally when eligible.
+   Comparison scorers and LLM judges do not need a calibration copy; an LLM judge still
    needs paid/data-egress approval. Only a scorer that executes candidate code or SQL against an
    engine needs the copied-actor route - a copy of a local database file the run makes, or a
    read-only or duplicate target you supply;
@@ -120,33 +124,37 @@ flowchart TD
    dataset or the grading method, the same preview shows what it wrote - full paths, the easiest and
    the hardest example, and what the method counts as correct - and asks you to proceed or fix
    before anything is charged.
-6. Shows the baseline result, then explains and separately approves the broader managed
-   optimization with additional meaningful knobs when the evaluator can distinguish configurations.
+6. Shows the baseline result. When the evaluator can distinguish configurations, it explains
+   the broader managed optimization and asks you to approve it separately.
 7. Retains every experiment actually persisted and reports the result, limitations, artifacts, and
    verified portal links; an unsynced baseline is clearly labelled local-only.
 
 Before baseline approval, inspection, setup, and local validation make no provider calls and spend
 nothing. The provider-paid local fixed baseline result appears before any Traigent account/key
-request. Only then does the guide explain and separately approve the managed optimization and
-verify portal tracking with a zero-LLM probe before its paid calls.
+request. The assistant explains the managed optimization after that checkpoint. Once you approve
+it, the assistant verifies portal tracking with a zero-LLM probe before its paid calls.
 
-At boundaries, the assistant shows `Stage n/5` and measured numbers. After baseline it recommends
-continuing with the bounded managed search; where the measured results show no useful headroom, it
-names that beside the recommendation as a limitation for the dataset work after the run. It never
-enlarges the dataset or the search to chase a better number. Stopping stays available and
-answerable either way. It gives reason and scope - never a generic menu or guaranteed gain.
+At boundaries, the assistant shows `Stage n/5` and the available measurements. A confirmed
+defect calls for repair before search. When a connected run fits the evidence and your
+constraints, the assistant recommends the bounded managed search. With a nearly perfect
+baseline, it discloses limited headroom and offers the search as
+optional verification. You can stop with the baseline result. It never enlarges the dataset or
+the search to chase a better number.
 
 The default generated comparison has two planned measurements: all twelve configurations of a local
 fixed grid first, followed by a connected managed search over a materially broader space with added
 knobs, testing up to 12 configurations and choosing which ones as it goes rather than working
-through a fixed list. The approval card names that space's total combination count beside the
-ceiling, so the 12 reads against the space it is drawn from. A disclosed runtime, cost, or plan limit
-can make the approved comparison smaller; the report gives the number of configurations actually
-tested and any concrete shortfall reason. If you already have a baseline, the first measurement
-preserves its exact configurations and models instead of padding it.
+through a fixed list. The approval card shows the total combination count beside the ceiling
+when the count can be computed. Runtime, cost, or plan limits may reduce the tuning sample or
+the enhanced trial target while preserving the baseline grid. The report gives the number of
+configurations actually tested and any concrete shortfall reason. If you already have a baseline,
+the first measurement preserves its exact configurations and models.
 The assistant attempts an exact upload without rerunning that baseline only when the installed
-public SDK exposes its sync id; otherwise it remains local. Both measurements use the same data,
-evaluator, and objectives, followed by the held-out set. A held-out set is called sealed only when
+public SDK exposes its sync id; otherwise it remains local. Both measurements use the same tuning rows,
+evaluator, and primary criterion and direction. A cost comparison requires a declared cost
+objective and comparable measured costs.
+If independent held-out rows and sufficient approved budget are available, the guide scores only
+the recommended configuration on them. A held-out set is called sealed only when
 its split and labels stayed hidden until the candidate was locked. Any later iteration is optional,
 not required.
 
@@ -157,13 +165,13 @@ your full row count, and states the resulting sample-size limitation separately.
 
 Your readiness score is never taken on that subset. Every readiness run reads the whole dataset,
 because the score is a statement about your data and the subset is a limit on this one comparison -
-scoring the sample would report our sampling as though it were a property of your dataset. A first
-run shows the capability in one sitting. The handoff helps you apply the useful checks to your
+scoring the sample would report the sampled comparison as a property of your dataset. The
+handoff helps you apply the useful checks to your
 own agent, dataset, and evaluation method with the Traigent optimization skills.
 
 ## The readiness score
 
-Before anything is created or repaired, the assistant scores what your project has today: a number
+Before creating or repairing components, the assistant scores what your project has today: a number
 out of 100 from three pillars - dataset, evaluation, and agent - and a named band from Not ready to
 Excellent. That opening number is the one the report keeps, because it is the only one taken on
 material the walkthrough did not write. The score is re-run during the run to check that a repair
@@ -185,15 +193,14 @@ excluded rather than scored zero; a check the run was asked for and did not supp
 unmeasured too, but keeps its weight and earns nothing, so withholding it can never pay. The card
 says how much of each pillar it actually observed. Confirming that a required component is absent
 is itself a completed structural check, recorded at zero; it is not a measurement of that
-component's quality. A deferred calibration leaves, for example,
-`EVALUATION 53/100 (2 of 4 checks measured)` and limits the readiness claim to 45 until the
-evaluation method is validated; a fresh passing calibration can measure all four checks before that first card. A low
-score never stops the run; it decides which gaps are worth explaining and which are worth fixing
-first.
+component's quality. With deferred calibration for an exact-match evaluator, the card can show
+`EVALUATION 53/100 (2 of 4 checks measured)`. This limits the readiness claim to 45 until the
+evaluation method is validated. A fresh passing calibration can measure all four checks before
+the first card. The score helps prioritize gaps. The card reports paid-run blockers separately.
 
 That is also why the band can sit below the number. A pillar measured thinly cannot carry a strong
-verdict, so, for example, `89/100 WORKABLE` is not a contradiction even though 89 falls inside the
-Strong range - it is the card declining to call a project Strong on evidence it has not seen. The
+verdict. For example, with a verified search-space artifact, the scorer can show
+`89/100 WORKABLE` even though 89 falls inside the Strong range. The
 card names which pillar is thin - `EVALUATION 69/100 (2 of 4 checks measured)` - and declaring
 `--evaluator-method` is what fills that one in: without it neither the reproducibility check nor
 the task-fit check can run, and there the pillar's confidence of 0.55 is what holds 89 at Workable.
@@ -205,8 +212,8 @@ can establish - and while the evaluation method is the wrong kind of check for t
 No hold is a cap: none lowers the number and none stops the run. The card names which one is in
 force.
 
-No settings document exists before the search, so the agent pillar is read from the selected
-agent's own code instead - which parameters it may already vary, each against a checked relative
+The opening score does not use a settings document. The agent pillar uses the selected
+agent's own code to find parameters it may vary, each against a checked relative
 source line under the local project root. Static parsing rejects comments, docstrings, TODOs, and
 example-only bindings. Verified source alternatives earn opening search-space credit but do not
 prove final wiring; the later request-difference proof controls paid grids. The same read records
@@ -241,8 +248,9 @@ too: they hold the paid comparison until they are cleared, while the rest only b
 result may claim. The card says the holding on its own `BLOCKER` line under the score rather than
 as a tag beside the band, because the band and the block grade different things - the band grades
 how good the evidence is, the blocker says whether the paid comparison may start yet. A generated
-walkthrough dataset scoring `65/100 WORKABLE` with nothing blocking is the ordinary case: its
-ceiling bounds the claim and stops nothing. A blocked card never reads above `PARTIAL`, because
+walkthrough dataset can yield `65/100 WORKABLE` in the scorer when the other checks provide
+enough evidence. That data cap alone leaves the paid path open.
+A blocked card never reads above `PARTIAL`, because
 every condition that holds the paid run also caps the score at 50 or below; the score stands, and
 the line says how many things have to clear first, where each of them is marked, and what happens
 once they are cleared.
@@ -266,10 +274,8 @@ finding is made where that is still free to act on, otherwise inside the approva
 paid call - and the approval shows you what you answered either way, and never asks it twice.
 
 A ceiling is not the only thing that can ask. The unread-answer-key hold above caps nothing and
-still leaves something to do, so the card carries it in `open_asks` beside an empty `caps` list and
-recommends it in the same field a cap's remedy would use. It is put to you where the card is
-explained rather than at the approval to spend, and the recommendation there is to continue: it
-bounds nothing, and reading a whole answer key is not what a first run asks of anyone.
+still leaves something to do, so the card can show that question alongside score caps.
+The guide raises it when it explains the card. The hold itself allows the run to continue.
 
 Generated data and a small comparison set land on neither of those. A walkthrough dataset is what
 this guide writes for a user who has none, and a handful of rows is a wiring check - both are runs
@@ -311,24 +317,24 @@ unchanged behavior; a generated Python substitute demonstrates the workflow, not
   [`skills/traigent-first-run/assets/requirements-first-run.txt`](skills/traigent-first-run/assets/requirements-first-run.txt):
   the recommendation and the throwaway environment's exact install; your own environment keeps a
   `traigent` or `litellm` at or above those pins.
-- One supported LLM-provider key with a small amount of credit for the real run. When the assistant
+- Credentials for a supported model provider route and enough credit for approved calls. When the assistant
   must prepare a missing baseline, that generated sweep uses one model family available through the
   selected route by default - a fast tier, a mid tier, and a strong tier one step below that
   family's newest flagship. If a missing rung requires a second family, the additional upstream
-  recipient is disclosed and approved. The newest flagship is deliberately skipped so the first
-  run stays quick and cheap. A user-owned baseline instead keeps its exact model set in both
+  recipient is disclosed and approved. The generated sweep skips the newest flagship.
+  A user-owned baseline keeps its exact model set in both
   measurements; the enhanced run adds no model unless that separate comparison is disclosed and
   approved.
 - A Traigent portal key that can write experiments for connected optimization and portal results.
   It is activated *after* the first result is on screen, not before; if no key is already present,
   the assistant asks you to add a full-access key then. The baseline runs locally on your own
-  provider key and needs no Traigent account, so you see a real number from your own project before
+  provider credentials and needs no Traigent account, so you see the measured baseline before
   deciding whether to register.
 
-Your assistant preserves or creates an owner-only local `.env`, verifies it is untracked and
-effectively ignored when your project uses Git, asks for only the provider key before the local
-baseline, and activates a preserved Traigent key or asks you to add one after the checkpoint. Never
-paste secrets into chat.
+The assistant checks the selected local credential file, usually `.env`, and verifies it is untracked and
+effectively ignored when your project uses Git. On POSIX it checks owner-only permissions.
+It asks for missing provider credentials before the local baseline and for a missing Traigent
+key after the checkpoint. Never paste secrets into chat.
 
 ## License
 
@@ -337,8 +343,8 @@ This repository - the walkthrough, bundled skill, scripts and references - is li
 and `NOTICE`, so its terms travel with every distributed copy.
 
 Using the guide inside a proprietary project does not relicense that project's unrelated code,
-data, prompts or outputs. If guide material itself is copied, modified or redistributed, Apache
-2.0 section 4 applies to that material. External contributions remain subject to Traigent's CLA
+data, prompts or outputs. If you distribute guide material or a modified version, follow Apache
+2.0 section 4. External contributions remain subject to Traigent's CLA
 policy; see [CONTRIBUTOR-LICENSING.md](CONTRIBUTOR-LICENSING.md).
 
 This repository and the Traigent SDK are distributed under separate terms. Apache-2.0 rights in
@@ -360,13 +366,14 @@ than the AGPL must obtain a separate written commercial agreement from Traigent;
 According to the
 [pinned SDK 0.31.1 telemetry contract](https://github.com/Traigent/Traigent/blob/v0.31.1/docs/api-reference/telemetry.md),
 connected runs can send tuned configuration keys and values, numeric metrics, trial/run state, and
-content-free metadata needed for optimization and portal history. Except for content deliberately
+content-free metadata needed for optimization and portal history. At session creation the SDK
+can also send the configured search space, dataset name and size, and function identifier.
+The guide keeps those names and identifiers free of project content. Except for content deliberately
 placed in a tuned configuration value and any observability content the project explicitly opts
 into recording, the contract says the SDK does not send user prompts or inputs,
 evaluation-dataset contents, expected outputs, or model responses in that result metadata sent to
-the Traigent backend. A
-connected request necessarily uses the Traigent API key to authenticate; the guide never prints or
-records it, but does not say credentials are 'not transmitted'.
+the Traigent backend. Connected requests use the Traigent API key to authenticate. The guide
+keeps the key out of logs and results.
 Because configuration choices are synchronized, this walkthrough maps prompt variants to short
 content-free labels inside the agent; raw prompt text is not used as a configuration value. This
 walkthrough does not independently audit network packets; it stops if observed runtime behavior
@@ -382,15 +389,16 @@ and it is yours to delete. A preserved project-defined results folder is honored
 
 When there is anything to record, the walkthrough also writes `traigent-runs/run-log.jsonl` — a
 local note of where the run waited, stopped, or met something that can bend the result. Each line
-carries a class name and one sentence, and never your data: no path, no id, no address, no
-credential, no quoted row. `skills/traigent-first-run/scripts/validate_run_log.py` backstops that
-whenever the run pauses for you and before it names the file to you, refusing the carriers that have a shape a checker can
-settle — paths, credentials, addresses, hosts and IPs, links, long ids, long quoted spans. What it cannot settle stays the
-assistant's to honour: a person's name, a machine's, an access or confirmation code, a provider
-error body, and short or unquoted text from the project. Nothing sends the file anywhere; it is yours to read,
-share, or delete.
+carries a class name and one sentence. The guide excludes project data from those notes.
+`skills/traigent-first-run/scripts/validate_run_log.py` checks the log at pauses and before the
+assistant shares its location. It checks for recognizable paths, credentials, addresses, hosts
+and IPs, links, and certain identifier and quotation formats. The assistant must keep out details
+without a reliable pattern: a person's name, a machine's, an access or confirmation code, a
+provider error body, and short or unquoted text from the project. The log stays local during the
+walkthrough and is yours to read, share, or delete.
 
-The selected LLM provider still receives the content the agent normally sends during model calls.
+The selected model provider receives the content the agent sends during model calls. On an
+OpenRouter route, OpenRouter and any allowed upstream inference provider may receive that content.
 Your assistant explains which services receive data and asks before paid calls or private-data
 egress.
 
@@ -403,10 +411,10 @@ egress.
 | [`.env.example`](.env.example) | Reference environment settings |
 | `traigent-runs/` (created during a run) | Assistant-created walkthrough artifacts and the default local run record; ignored when the project uses Git |
 | `traigent-runs/run-log.jsonl` (created during a run, when there is anything to record) | Append-only: one line the first time the run waits for you or meets something that blocks it or bends the result — a repeat that changed nothing adds none — and one more when it clears. Lines are never rewritten and never read back as run state. What it may contain is described under [Privacy](#privacy). Ignored when the project uses Git, like the rest of `traigent-runs/` |
-| `traigent-runs/readiness/<YYYYMMDDTHHMMSSZ>/` | What one readiness scoring read to reach its score, one directory per scoring. Kept, never re-read as input, and named to you with the card |
+| `traigent-runs/readiness/<YYYYMMDDTHHMMSSZ>/` | Evidence recorded for one readiness scoring after the task is identified. The card names the directory. Later scoring reads the project again |
 | [`reports/`](reports/) | Field-test evidence and methodology research behind the safeguards |
 | [`tests/`](tests/) | The guide's own quality gates — for example, a hermetic check that the documented local mock path attempts no outbound sockets. They test the guide, not your project; you never need to run them |
-| [`tools/`](tools/) | Repo-maintenance guards run by CI |
+| [`tools/`](tools/) | Repository-maintenance tools |
 
 After the first result, the assistant can offer the advanced
 [Traigent optimization skills](https://github.com/Traigent/traigent-skills) as optional next steps.

@@ -8765,25 +8765,22 @@ class SkillPackageTests(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, guidance)
-        # Was "when the measured results show useful headroom". README.md is
-        # the single most-read file in a public repository and it conditioned
-        # continuing on measured headroom - the exact conditional the guidance
-        # dropped this round, because it says nothing at all on a nearly
-        # perfect baseline and leaves the customer an unmarked pair there. It
-        # now says what the guidance says: continue with the bounded managed
-        # run, and name a no-headroom finding as a limitation, never as a route.
-        self.assertIn("after baseline it recommends continuing", readme)
+        self.assertIn("a confirmed defect calls for repair before search", readme)
         self.assertIn(
-            "continuing with the bounded managed search; where the measured "
-            "results show no useful headroom, it names that beside the "
-            "recommendation as a limitation for the dataset work after the run",
+            "when a connected run fits the evidence and your constraints, "
+            "the assistant recommends the bounded managed search",
+            readme,
+        )
+        self.assertIn(
+            "with a nearly perfect baseline, it discloses limited headroom "
+            "and offers the search as optional verification",
             readme,
         )
         self.assertIn(
             "it never enlarges the dataset or the search to chase a better number",
             readme,
         )
-        self.assertIn("stopping stays available and answerable either way", readme)
+        self.assertIn("you can stop with the baseline result", readme)
 
     def test_readiness_is_explained_as_progress_without_invented_animation(
         self,
@@ -16418,7 +16415,8 @@ class SkillPackageTests(unittest.TestCase):
         for phrase in (
             "does not send user prompts or inputs",
             "to the traigent backend",
-            "does not say credentials are 'not transmitted'",
+            "connected requests use the traigent api key to authenticate",
+            "keeps the key out of logs and results",
             "local optimization logs",
             "`query`, `response`, and `expected`",
             "`traigent_log_example_content=false`",
@@ -34430,12 +34428,12 @@ class ARunThatStoppedCanSayWhyTests(unittest.TestCase):
             "`traigent-runs/run-log.jsonl` — a local note of where the run waited",
             # All seven carriers the checker settles: naming five of them let a
             # customer file addresses and hosts under honour-only.
-            "paths, credentials, addresses, hosts and ips, links, long ids, long quoted spans",
+            "paths, credentials, addresses, hosts and ips, links, and certain identifier and quotation formats",
             "append-only: one line the first time the run waits for you",
             "a repeat that changed nothing adds none",
-            "no path, no id, no address, no credential, no quoted row",
-            "validate_run_log.py` backstops that",
-            "nothing sends the file anywhere",
+            "the guide excludes project data from those notes",
+            "validate_run_log.py` checks the log at pauses",
+            "the log stays local during the walkthrough",
             "yours to read, share, or delete",
             "described under [privacy](#privacy)",
         ):
