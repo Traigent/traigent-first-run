@@ -100,9 +100,9 @@ config:
 ---
 flowchart TD
     accTitle: First run from project inspection to portal results
-    accDescr: Inspect the project and assess readiness. Reuse working components, repair issues or fill gaps as needed, then establish a local baseline. With approval, connect to Traigent, optimize, and review the results in the portal.
+    accDescr: Inspect the project and assess readiness. Reuse working components, repair issues or fill gaps as needed, then establish a local baseline with approval. With separate approval, connect to Traigent, optimize, and review the results in the portal.
     Inspect["1. Inspect project"] --> Readiness{"2. Assess readiness"}
-    Readiness -->|Ready| Baseline["3. Local baseline"]
+    Readiness -->|Ready| Baseline["3. Approved local baseline"]
     Readiness -->|Needs work| Repair["Repair or fill gaps"]
     Repair -->|After validation| Baseline
     Baseline -->|With approval| Optimize["4. Connect and optimize"]
