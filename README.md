@@ -99,12 +99,14 @@ config:
   htmlLabels: false
 ---
 flowchart TD
-    accTitle: Five stages of a Traigent first run
-    accDescr: Inspect the project, assess readiness, run an approved local baseline, optimize with approval, and report results.
-    Inspect["1. Inspect"] --> Readiness["2. Readiness"]
-    Readiness --> Baseline["3. Baseline"]
-    Baseline --> Optimize["4. Optimize"]
-    Optimize --> Results["5. Results"]
+    accTitle: First run from project inspection to portal results
+    accDescr: Inspect the project and assess readiness. Reuse working components, repair issues or fill gaps as needed, then establish a local baseline. With approval, connect to Traigent, optimize, and review the results in the portal.
+    Inspect["1. Inspect project"] --> Readiness{"2. Assess readiness"}
+    Readiness -->|Ready| Baseline["3. Local baseline"]
+    Readiness -->|Needs work| Repair["Repair or fill gaps"]
+    Repair -->|After validation| Baseline
+    Baseline -->|With approval| Optimize["4. Connect and optimize"]
+    Optimize --> Results["5. Review portal results"]
 ```
 
 1. Inspects the project and scores real-world readiness out of 100 before creating or repairing
