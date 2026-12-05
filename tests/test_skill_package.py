@@ -4670,7 +4670,7 @@ class SkillPackageTests(unittest.TestCase):
             requirements,
             [
                 "traigent==0.31.1",
-                "litellm==1.108.6",
+                "litellm==1.108.25",
                 "python-dotenv==1.2.2",
             ],
         )
