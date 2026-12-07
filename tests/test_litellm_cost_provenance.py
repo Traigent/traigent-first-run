@@ -178,7 +178,11 @@ class LiteLLMCostProvenanceTests(unittest.TestCase):
                 self.assertEqual(case["guide_cost"], expected)
                 self.assertEqual(case["recorded_cost"], expected)
                 self.assertEqual(case["budget_debit"], expected)
-        self.assertEqual(self.result["cases"]["usage-cost"]["hidden_cost"], 0.0)
+        # LiteLLM 1.112 itself honours a cost-only usage block, so its hidden
+        # cost now equals the explicit provider cost instead of a synthetic 0.0.
+        # The guide still reads the explicit value first; the absent-token
+        # synthetic zero stays covered by the "absent" and "null" cases.
+        self.assertEqual(self.result["cases"]["usage-cost"]["hidden_cost"], 0.125)
 
     def test_priced_usage_survives_but_unknown_model_does_not_become_free(self):
         priced = self.result["cases"]["priced-usage"]

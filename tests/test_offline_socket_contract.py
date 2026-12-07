@@ -56,6 +56,8 @@ test's scope, and is tracked as a follow-up rather than silently assumed.
 
 from __future__ import annotations
 
+import contextlib
+import http.server
 import importlib.util
 import json
 import os
@@ -64,6 +66,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import unittest
 from pathlib import Path
 
@@ -138,6 +141,38 @@ def _credential_stripped_environment(overrides: dict[str, str]) -> dict[str, str
     environment.pop("LITELLM_LOCAL_MODEL_COST_MAP", None)
     environment.update(overrides)
     return environment
+
+
+@contextlib.contextmanager
+def _cost_map_server():
+    """Loopback stand-in for LiteLLM's remote pricing-map host.
+
+    LiteLLM 1.112 fetches the map in native code, below the Python socket
+    layer, so the probe's socket guard cannot see that fetch. A server on the
+    loopback interface, named through ``LITELLM_MODEL_COST_MAP_URL``, observes
+    it from the outside instead. It answers 404, which LiteLLM treats as a
+    non-retryable failure: it falls back to the bundled map and starts no
+    background retry thread.
+    """
+    hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            hits.append(self.path)
+            self.send_error(404)
+
+        def log_message(self, *args: object) -> None:
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/cost-map.json", hits
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def _run_probe(overrides: dict[str, str]) -> dict:
@@ -410,31 +445,45 @@ class OfflineSocketContractTests(unittest.TestCase):
         written against - ever stops exercising this path, which would
         silently defeat the whole regression.
         """
-        result = _run_probe(
-            {
-                "TRAIGENT_OFFLINE_MODE": "true",
-                "PROBE_IMPORT_MODULES": "litellm",
-            }
-        )
+        with _cost_map_server() as (url, hits):
+            result = _run_probe(
+                {
+                    "TRAIGENT_OFFLINE_MODE": "true",
+                    "LITELLM_MODEL_COST_MAP_URL": url,
+                    # The child's belt-and-suspenders proxy would swallow the
+                    # request before it reached the loopback observer.
+                    "NO_PROXY": "127.0.0.1",
+                    "PROBE_IMPORT_MODULES": "litellm",
+                }
+            )
         self.assertTrue(
-            result["attempts"],
-            "expected the socket guard to catch LiteLLM's import-time remote "
-            "pricing-map fetch when LITELLM_LOCAL_MODEL_COST_MAP is not set; "
-            "got zero attempts, so either LiteLLM no longer fetches at import "
-            "or the guard stopped seeing it - either would silently defeat "
-            "this regression test",
+            hits,
+            "expected LiteLLM's import-time remote pricing-map fetch to reach "
+            "the loopback server when LITELLM_LOCAL_MODEL_COST_MAP is not "
+            "set; got zero requests, so either LiteLLM no longer fetches at "
+            "import or this probe stopped observing it - either would "
+            "silently defeat this regression test",
         )
-        self.assertTrue(
-            any(
-                attempt["operation"] == "socket.create_connection"
-                for attempt in result["attempts"]
-            ),
-            f"expected a socket.create_connection attempt, got: {result['attempts']!r}",
-        )
-        # LiteLLM catches its own blocked fetch and falls back to the bundled
-        # local cost map - it does not propagate the guard's OSError past
-        # import, so this is not asserted as an import failure.
+        # LiteLLM catches its own failed fetch and falls back to the bundled
+        # local cost map - it does not raise past import.
         self.assertEqual(result["import_errors"], {})
+
+    def test_local_cost_map_flag_makes_no_pricing_map_request(self) -> None:
+        """The same observer proves the documented flag keeps import offline."""
+        with _cost_map_server() as (url, hits):
+            result = _run_probe(
+                {
+                    "TRAIGENT_OFFLINE_MODE": "true",
+                    "LITELLM_LOCAL_MODEL_COST_MAP": "true",
+                    "LITELLM_MODEL_COST_MAP_URL": url,
+                    "NO_PROXY": "127.0.0.1",
+                    "PROBE_IMPORT_MODULES": "litellm",
+                }
+            )
+        self.assertEqual(result["import_errors"], {})
+        self.assertEqual(result["imported"], ["litellm"])
+        self.assertEqual(hits, [])
+        self.assertEqual(result["attempts"], [])
 
     def test_traigent_import_also_makes_zero_outbound_socket_attempts(self) -> None:
         self._require_traigent()

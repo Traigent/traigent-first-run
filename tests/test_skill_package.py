@@ -3071,6 +3071,10 @@ LITELLM_CREDENTIAL_SOURCES = {
                 "llms/mistral/chat/transformation.py",
                 "MistralConfig._get_openai_compatible_provider_info",
             ),
+            # Both of the above call this since 1.112, which is where the
+            # Azure-named key is now read; it is what the entry points
+            # return, so the names are cited from where they live.
+            ("llms/mistral/common_utils.py", "get_mistral_chat_credentials"),
         ),
         not_credentials={
             "MISTRAL_API_BASE": "the endpoint",
