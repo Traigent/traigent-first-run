@@ -125,7 +125,7 @@ class VersionGuardTests(unittest.TestCase):
     def test_a_newer_version_is_kept_with_the_not_tested_note(self) -> None:
         installed = {
             "traigent": "0.32.0",
-            "litellm": "1.113.0",
+            "litellm": "1.115.0",
             "python-dotenv": "1.2.2",
         }
         records = MODULE.guard(installed, self.PINS)
@@ -134,7 +134,7 @@ class VersionGuardTests(unittest.TestCase):
         self.assertEqual(by_name["litellm"]["action"], "keep-newer")
         self.assertEqual(
             by_name["litellm"]["note"],
-            "litellm 1.113.0 is not the tested version (1.114.0)",
+            "litellm 1.115.0 is not the tested version (1.114.0)",
         )
         self.assertEqual(by_name["python-dotenv"]["action"], "keep")
         self.assertNotIn("note", by_name["python-dotenv"])
