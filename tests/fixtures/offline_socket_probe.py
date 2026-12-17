@@ -41,6 +41,7 @@ import json
 import os
 import socket
 import sys
+import time
 
 ATTEMPTS: list[dict[str, str]] = []
 PERMITTED: list[dict[str, str]] = []
@@ -382,7 +383,34 @@ def main() -> int:
         except Exception as error:  # reported in the JSON result, not swallowed
             invocation = {"error": f"{type(error).__name__}: {error}"}
 
+    # First cost lookup: the path the product's cost accounting uses. Reads the
+    # in-memory map, so it must also open nothing.
+    cost_lookup: dict[str, object] | None = None
+    if os.environ.get("PROBE_COST_LOOKUP") == "1" and "litellm" in imported:
+        litellm = sys.modules["litellm"]
+        try:
+            cost_lookup = {
+                "completion_cost": float(
+                    litellm.completion_cost(
+                        model="gpt-3.5-turbo",
+                        prompt="offline socket probe",
+                        completion="offline mock response",
+                    )
+                ),
+                "model_cost_rows": len(litellm.model_cost),
+            }
+        except Exception as error:  # reported in the JSON result, not swallowed
+            cost_lookup = {"error": f"{type(error).__name__}: {error}"}
+
+    # LiteLLM 1.114 refreshes its pricing map from a background thread started
+    # at import, so a fetch (if one is going to happen) lands AFTER import
+    # returns. Wait so the observers see it instead of exiting first.
+    settle = float(os.environ.get("PROBE_SETTLE_SECONDS", "0") or 0)
+    if settle > 0:
+        time.sleep(settle)
+
     result = {
+        "cost_lookup": cost_lookup,
         "flags_before_import": flags_before_import,
         "imported": imported,
         "import_errors": import_errors,

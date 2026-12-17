@@ -36,7 +36,7 @@ Every scenario here runs the import (and, for the "happy path", a mock
 Dependency reproducibility (acceptance criterion 5): the repo already pins
 top-level versions for this exact path in
 ``skills/traigent-first-run/assets/requirements-first-run.txt``
-(``traigent==0.31.1``, ``litellm==1.112.2``, ``python-dotenv==1.2.2``), and
+(``traigent==0.31.1``, ``litellm==1.114.0``, ``python-dotenv==1.2.2``), and
 this test imports whatever ``litellm``/``traigent`` happen to be installed
 from that file - so a version bump there is exercised here automatically.
 That file pins exact versions but not hashes, and does not pin the
@@ -71,6 +71,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Long enough for the loopback fetch LiteLLM starts at import to land.
+SETTLE_SECONDS = "3"
 PROBE = ROOT / "tests" / "fixtures" / "offline_socket_probe.py"
 STORED_CREDENTIAL_PROBE = (
     ROOT / "tests" / "fixtures" / "baseline_stored_credential_probe.py"
@@ -433,17 +435,17 @@ class OfflineSocketContractTests(unittest.TestCase):
     def test_missing_local_cost_map_flag_reproduces_the_reported_regression(
         self,
     ) -> None:
-        """Prove the guard - and the regression it guards against - are real.
+        """The control: without the flag, LiteLLM does fetch, and we see it.
 
-        traigent-first-run#132's finding: importing the pinned LiteLLM path
-        with only ``TRAIGENT_OFFLINE_MODE`` set still made outbound
-        connection attempts, because LiteLLM fetches its remote pricing map
-        at import time independent of Traigent's own offline flag. This test
-        reproduces that exact misconfiguration, permanently, so the "zero
-        attempts" assertion above is not a tautology: this fails loudly if
-        the socket guard - or the underlying LiteLLM import-time fetch it is
-        written against - ever stops exercising this path, which would
-        silently defeat the whole regression.
+        traigent-first-run#132's finding: LiteLLM fetches its remote pricing
+        map independent of Traigent's own offline flag. Through 1.112 that was
+        a blocking fetch inside ``import litellm``; from 1.114.0 it is a
+        background thread started by the import (native code, below the
+        Python socket layer), so the fetch lands shortly AFTER import returns.
+        The probe therefore settles before exiting. This permanent control
+        keeps the "zero requests" assertions below from being tautologies: it
+        fails loudly if LiteLLM stops fetching, or this observer stops seeing
+        the fetch.
         """
         with _cost_map_server() as (url, hits):
             result = _run_probe(
@@ -454,22 +456,29 @@ class OfflineSocketContractTests(unittest.TestCase):
                     # request before it reached the loopback observer.
                     "NO_PROXY": "127.0.0.1",
                     "PROBE_IMPORT_MODULES": "litellm",
+                    "PROBE_SETTLE_SECONDS": SETTLE_SECONDS,
                 }
             )
         self.assertTrue(
             hits,
-            "expected LiteLLM's import-time remote pricing-map fetch to reach "
-            "the loopback server when LITELLM_LOCAL_MODEL_COST_MAP is not "
-            "set; got zero requests, so either LiteLLM no longer fetches at "
-            "import or this probe stopped observing it - either would "
-            "silently defeat this regression test",
+            "expected LiteLLM's remote pricing-map fetch (background thread "
+            "started at import) to reach the loopback server when "
+            "LITELLM_LOCAL_MODEL_COST_MAP is not set; got zero requests, so "
+            "either LiteLLM no longer fetches or this probe stopped observing "
+            "it - either would silently defeat this regression test",
         )
         # LiteLLM catches its own failed fetch and falls back to the bundled
         # local cost map - it does not raise past import.
         self.assertEqual(result["import_errors"], {})
 
     def test_local_cost_map_flag_makes_no_pricing_map_request(self) -> None:
-        """The same observer proves the documented flag keeps import offline."""
+        """Import, mock completion and first cost lookup stay offline.
+
+        Same observer and same settle window as the control above, with the
+        product's flags set: no request reaches the loopback server and the
+        socket guard records nothing, across the import, the mock completion
+        and the first ``completion_cost`` lookup.
+        """
         with _cost_map_server() as (url, hits):
             result = _run_probe(
                 {
@@ -478,10 +487,16 @@ class OfflineSocketContractTests(unittest.TestCase):
                     "LITELLM_MODEL_COST_MAP_URL": url,
                     "NO_PROXY": "127.0.0.1",
                     "PROBE_IMPORT_MODULES": "litellm",
+                    "PROBE_INVOKE": "1",
+                    "PROBE_COST_LOOKUP": "1",
+                    "PROBE_SETTLE_SECONDS": SETTLE_SECONDS,
                 }
             )
         self.assertEqual(result["import_errors"], {})
         self.assertEqual(result["imported"], ["litellm"])
+        self.assertEqual(result["invocation"], {"content": "offline mock response"})
+        self.assertNotIn("error", result["cost_lookup"], result)
+        self.assertGreater(result["cost_lookup"]["model_cost_rows"], 100)
         self.assertEqual(hits, [])
         self.assertEqual(result["attempts"], [])
 
