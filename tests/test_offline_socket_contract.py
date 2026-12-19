@@ -36,7 +36,7 @@ Every scenario here runs the import (and, for the "happy path", a mock
 Dependency reproducibility (acceptance criterion 5): the repo already pins
 top-level versions for this exact path in
 ``skills/traigent-first-run/assets/requirements-first-run.txt``
-(``traigent==0.31.1``, ``litellm==1.112.2``, ``python-dotenv==1.2.2``), and
+(``traigent==0.31.1``, ``litellm==1.114.1``, ``python-dotenv==1.2.2``), and
 this test imports whatever ``litellm``/``traigent`` happen to be installed
 from that file - so a version bump there is exercised here automatically.
 That file pins exact versions but not hashes, and does not pin the
@@ -173,6 +173,53 @@ def _cost_map_server():
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+_IMPORT_AND_SETTLE = (
+    "import threading, time\n"
+    "import litellm\n"
+    "deadline = time.monotonic() + 20\n"
+    "for thread in threading.enumerate():\n"
+    "    if thread.name == 'litellm-model-cost-map-refresh':\n"
+    "        thread.join(max(0.0, deadline - time.monotonic()))\n"
+)
+
+
+def _import_litellm_and_settle(overrides: dict[str, str]) -> list[str]:
+    """Import litellm, let its background pricing-map refresh finish, and
+    return the paths the loopback host saw.
+
+    LiteLLM 1.114 serves the bundled map at import and fetches the remote one
+    on a daemon thread (``_start_refresh`` in
+    ``litellm_core_utils/get_model_cost_map.py``). The probe exits right after
+    the import and LiteLLM stops that thread at exit
+    (``_stop_refresh_at_exit``), so the probe alone sees the fetch only by
+    chance. Waiting for the thread makes the observation deterministic.
+    """
+    with _cost_map_server() as (url, hits):
+        process = subprocess.run(
+            [sys.executable, "-c", _IMPORT_AND_SETTLE],
+            env=_credential_stripped_environment(
+                {
+                    "TRAIGENT_OFFLINE_MODE": "true",
+                    "LITELLM_MODEL_COST_MAP_URL": url,
+                    # The child's belt-and-suspenders proxy would swallow the
+                    # request before it reached the loopback observer.
+                    "NO_PROXY": "127.0.0.1",
+                    **overrides,
+                }
+            ),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    if process.returncode != 0:
+        raise AssertionError(
+            f"litellm import failed: exit={process.returncode} "
+            f"stderr={process.stderr!r}"
+        )
+    return list(hits)
 
 
 def _run_probe(overrides: dict[str, str]) -> dict:
@@ -445,32 +492,26 @@ class OfflineSocketContractTests(unittest.TestCase):
         written against - ever stops exercising this path, which would
         silently defeat the whole regression.
         """
-        with _cost_map_server() as (url, hits):
-            result = _run_probe(
-                {
-                    "TRAIGENT_OFFLINE_MODE": "true",
-                    "LITELLM_MODEL_COST_MAP_URL": url,
-                    # The child's belt-and-suspenders proxy would swallow the
-                    # request before it reached the loopback observer.
-                    "NO_PROXY": "127.0.0.1",
-                    "PROBE_IMPORT_MODULES": "litellm",
-                }
-            )
+        hits = _import_litellm_and_settle({})
         self.assertTrue(
             hits,
-            "expected LiteLLM's import-time remote pricing-map fetch to reach "
-            "the loopback server when LITELLM_LOCAL_MODEL_COST_MAP is not "
-            "set; got zero requests, so either LiteLLM no longer fetches at "
-            "import or this probe stopped observing it - either would "
-            "silently defeat this regression test",
+            "expected LiteLLM's background pricing-map fetch, started at "
+            "import, to reach the loopback server when "
+            "LITELLM_LOCAL_MODEL_COST_MAP is not set; got zero requests, so "
+            "either LiteLLM no longer fetches the remote map or this probe "
+            "stopped observing it - either would silently defeat this "
+            "regression test",
         )
-        # LiteLLM catches its own failed fetch and falls back to the bundled
-        # local cost map - it does not raise past import.
-        self.assertEqual(result["import_errors"], {})
 
     def test_local_cost_map_flag_makes_no_pricing_map_request(self) -> None:
-        """The same observer proves the documented flag keeps import offline."""
-        with _cost_map_server() as (url, hits):
+        """The same observer, same wait, proves the flag keeps import offline.
+
+        The unflagged control above reaches the loopback host under the
+        identical settle, so zero requests here is a real absence.
+        """
+        hits = _import_litellm_and_settle({"LITELLM_LOCAL_MODEL_COST_MAP": "true"})
+        self.assertEqual(hits, [])
+        with _cost_map_server() as (url, probe_hits):
             result = _run_probe(
                 {
                     "TRAIGENT_OFFLINE_MODE": "true",
@@ -482,7 +523,7 @@ class OfflineSocketContractTests(unittest.TestCase):
             )
         self.assertEqual(result["import_errors"], {})
         self.assertEqual(result["imported"], ["litellm"])
-        self.assertEqual(hits, [])
+        self.assertEqual(probe_hits, [])
         self.assertEqual(result["attempts"], [])
 
     def test_traigent_import_also_makes_zero_outbound_socket_attempts(self) -> None:
