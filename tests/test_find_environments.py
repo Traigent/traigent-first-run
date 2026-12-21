@@ -149,7 +149,8 @@ class VersionGuardTests(unittest.TestCase):
         self.assertLess(
             MODULE.version_tuple("1.93.0rc1"), MODULE.version_tuple("1.93.0")
         )
-        self.assertTrue(MODULE.supported("3.11.0"))
+        self.assertFalse(MODULE.supported("3.11.9"))
+        self.assertTrue(MODULE.supported("3.12.0"))
         self.assertTrue(MODULE.supported("3.13.7"))
         self.assertFalse(MODULE.supported("3.10.14"))
         self.assertFalse(MODULE.supported("3.14.0"))
@@ -346,7 +347,7 @@ class CommandLineTests(unittest.TestCase):
             self.assertEqual(
                 described["skipped"],
                 [
-                    f"{(root / '.venv').resolve()} was skipped (Python 3.10.14, not 3.11-3.13)",
+                    f"{(root / '.venv').resolve()} was skipped (Python 3.10.14, not 3.12-3.13)",
                     f"{(root / 'env').resolve()} was skipped (unverified: exit 1)",
                 ],
             )
@@ -533,7 +534,7 @@ class StaticMetadataBoundaryTests(unittest.TestCase):
                 self.assertEqual(candidate["declared_python_version"], version)
                 self.assertNotIn("python_version", candidate)
                 self.assertNotIn("guard", candidate)
-                self.assertIn("choose a verified Python 3.11-3.13", candidate["remedy"])
+                self.assertIn("choose a verified Python 3.12-3.13", candidate["remedy"])
                 self.assertNotIn("matching", candidate["remedy"])
                 self.assertIn(f"declared Python {version}", result["skipped"][0])
                 with self.assertRaises(MODULE.UnsupportedDeclaredRuntime):

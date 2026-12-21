@@ -87,7 +87,7 @@ def snapshot(candidate: Path) -> dict:
         raise ValueError("Candidate is not a virtual environment")
     state = ENV.verified_environment(interpreter)
     if not ENV.supported(state["version"]):
-        raise ValueError("Candidate Python is not supported (requires 3.11-3.13)")
+        raise ValueError("Candidate Python is not supported (requires 3.12-3.13)")
     state["interpreter"] = str(interpreter.absolute())
     prefix = Path(state["prefix"])
     scheme = sysconfig.get_paths(

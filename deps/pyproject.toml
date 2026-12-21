@@ -3,7 +3,7 @@
 [project]
 name = "traigent-first-run-deps"
 version = "0.0.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "traigent==0.31.1",
     "litellm==1.114.1",

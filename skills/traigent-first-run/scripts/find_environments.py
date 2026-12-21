@@ -25,9 +25,9 @@ import venv
 import zipfile
 from pathlib import Path
 
-SUPPORTED = ((3, 11), (3, 14))
+SUPPORTED = ((3, 12), (3, 14))
 ENVIRONMENT_VARIABLES = ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")
-UNSUPPORTED_RANGE = "not 3.11-3.13"
+UNSUPPORTED_RANGE = "not 3.12-3.13"
 
 
 class UnsupportedDeclaredRuntime(ValueError):
@@ -38,7 +38,7 @@ class UnsupportedDeclaredRuntime(ValueError):
         super().__init__(
             f"pyvenv.cfg declares Python {version}, {UNSUPPORTED_RANGE}; "
             "runtime identity remains unverified. Preserve this environment and "
-            "choose a verified Python 3.11-3.13 environment or create one at an unoccupied project path."
+            "choose a verified Python 3.12-3.13 environment or create one at an unoccupied project path."
         )
 
 

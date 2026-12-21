@@ -154,22 +154,22 @@ Only after the standard-library-only component checks:
 
 ### Finding a supported interpreter
 
-Use only locally installed Python 3.11-3.13 whose host installation is trusted. Inspect each
+Use only locally installed Python 3.12-3.13 whose host installation is trusted. Inspect each
 candidate's fully resolved path before launching it. Skip project-contained executables and unknown
 wrappers, shims included (a command name is not provenance). On POSIX, run
 `python3 -I -S -B ".../scripts/find_python.py" --project-root "<project-root>"`. It launches only
-resolved paths in standard install locations, trying `python3`, `python3.13`, `python3.12`,
-`python3.11` on PATH, then an installed `uv` (`uv python find --offline --no-python-downloads`),
+resolved paths in standard install locations, trying `python3`, `python3.13`, `python3.12`
+on PATH, then an installed `uv` (`uv python find --offline --no-python-downloads`),
 credential-free (no keys). Anything else is listed under `not_launched`: show the path
 and launch it only on the user's approval. It prints JSON: `python`, the path, symlinks
 resolved (`environment_install.py` rejects symlinked ones), or an `error`.
 Manual probe:
 
 ```sh
-"<trusted-host-python>" -I -S -B -c 'import sys; ok = (3, 11) <= sys.version_info[:2] < (3, 14); print(sys.executable, sys.version.split()[0]) if ok else None; sys.exit(0 if ok else 1)'
+"<trusted-host-python>" -I -S -B -c 'import sys; ok = (3, 12) <= sys.version_info[:2] < (3, 14); print(sys.executable, sys.version.split()[0]) if ok else None; sys.exit(0 if ok else 1)'
 ```
 
-On Windows, list installed paths with `py -0p` and probe them directly, 3.13 then 3.12, 3.11, with the
+On Windows, list installed paths with `py -0p` and probe them directly, 3.13 then 3.12, with the
 same `-I -S -B -c` check. Never use a launcher mode that auto-installs.
 Launcher and manager results need the same check. Install no manager, download no runtime.
 If none works, report readiness as not yet measured with one remedy: install Python 3.13 locally,
@@ -202,14 +202,14 @@ In the commands below, `.../` is the absolute skill directory resolved under GUI
    the uncertainty or remove them; use a verified environment under the choices below.
 2. **Choose an existing environment or create the project's own.** Apply the path-preservation
    rules below before counting usable candidates. Exactly one candidate on
-   Python 3.11-3.13: propose installing into it, by absolute path (`existing-project`). Several:
+   Python 3.12-3.13: propose installing into it, by absolute path (`existing-project`). Several:
    ask which one - lettered, each with its absolute path and Python version - plus `other path`
    and, only when the name is free, `create .venv for this project`.
    None: say `No virtual environment found directly under the project root.` An unsupported
    version is not an absent environment: say
    `No supported virtual environment found directly under the project root`, followed by each
    reported `skipped` clause, such as `<path> was skipped (declared Python <version>, not
-   3.11-3.13; runtime identity unverified)`.
+   3.12-3.13; runtime identity unverified)`.
    A `pyvenv.cfg` declaration outside that range also rules out the candidate: report its declared
    version as unsupported and its runtime identity as unverified, preserving it; do not seek an
    unsupported host Python to verify it.
@@ -291,7 +291,7 @@ In the commands below, `.../` is the absolute skill directory resolved under GUI
    the fallback automatically. After an
    explicit fallback choice, show its resolved versions and run static/mock checks before planning
    paid work. Record installed versions and differences from the original agent's dependencies.
-5. **Throwaway route.** `.venv-traigent` under the project root with Python 3.11-3.13 and the
+5. **Throwaway route.** `.venv-traigent` under the project root with Python 3.12-3.13 and the
    exact pins (`throwaway`) - used only when the customer declines the project-environment
    install, refuses the guard's change line, or explicitly chooses it because `.venv` is occupied
    and cannot be used. Having no environment alone selects `new-project`, never this fallback.

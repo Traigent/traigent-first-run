@@ -52,7 +52,7 @@ PASS, FAIL, WARN, SKIP = "PASS", "FAIL", "WARN", "SKIP"
 # shapes once instead of per metric.
 PAYLOAD_VERSION = 1
 PAYLOAD_CHECK = "preflight-payload"
-SUPPORTED_PYTHON_MIN = (3, 11)
+SUPPORTED_PYTHON_MIN = (3, 12)
 SUPPORTED_PYTHON_MAX = (3, 14)
 # The release this walkthrough was measured on, and the one its own
 # requirements file installs. It is a statement about what was tested, NOT a
@@ -1367,8 +1367,8 @@ def check_python() -> None:
         emit(
             "python-version",
             FAIL,
-            f"Python {current[0]}.{current[1]} is outside the supported 3.11-3.13 range; "
-            "use an already installed Python 3.11-3.13 executable, or install Python 3.13 "
+            f"Python {current[0]}.{current[1]} is outside the supported 3.12-3.13 range; "
+            "use an already installed Python 3.12-3.13 executable, or install Python 3.13 "
             "locally and provide its executable path to resume",
         )
 
