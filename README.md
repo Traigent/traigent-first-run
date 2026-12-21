@@ -313,7 +313,7 @@ placeholders or claim they are unusable.
 The SDK optimizes a Python callable. A non-Python agent needs a thin Python adapter around its
 unchanged behavior; a generated Python substitute demonstrates the workflow, not that agent.
 
-- Python 3.11-3.13, in your existing environment, the normal project `.venv` the run creates for
+- Python 3.12-3.13, in your existing environment, the normal project `.venv` the run creates for
   you to keep, or the approved throwaway fallback.
 - The tested first-run SDK stack pinned in
   [`skills/traigent-first-run/assets/requirements-first-run.txt`](skills/traigent-first-run/assets/requirements-first-run.txt):

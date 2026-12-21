@@ -482,7 +482,7 @@ provenance.
 Before any component creation or repair, choose from the recorded inventory. Verify candidates
 through [`run-safety.md` § Choosing the environment](run-safety.md#choosing-the-environment),
 whose read-only detector owns interpreter provenance; an unverified candidate is never launched.
-If there is exactly one verified compatible Python 3.11-3.13 isolated-environment candidate overall
+If there is exactly one verified compatible Python 3.12-3.13 isolated-environment candidate overall
 and its resolved path is inside the user's project root, use the trusted matching host runtime
 for these checks and report `python-version` as measured. Read candidate metadata through the
 detector; do not launch a customer's interpreter before setup approval. Otherwise resolve an already installed supported interpreter using

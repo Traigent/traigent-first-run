@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Find a trusted, supported Python 3.11-3.13 and print its real path as JSON.
+"""Find a trusted, supported Python 3.12-3.13 and print its real path as JSON.
 
 POSIX only. On Windows list installed interpreters by hand with `py -0p` and probe
 those paths as `references/run-safety.md` describes; this helper reports that and exits.
 
 Run it with any Python 3: `python3 -I -S -B find_python.py [--project-root DIR]`.
-Order: `python3`, `python3.13`, `python3.12`, `python3.11` on PATH first. Only when
+Order: `python3`, `python3.13`, `python3.12` on PATH first. Only when
 none qualifies is `uv python find --offline --no-python-downloads` tried, and only
 a `uv` found outside the project. Nothing is installed or downloaded.
 
@@ -42,17 +42,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-NAMES = ("python3", "python3.13", "python3.12", "python3.11")
-UV_SPEC = ">=3.11,<3.14"
+NAMES = ("python3", "python3.13", "python3.12")
+UV_SPEC = ">=3.12,<3.14"
 PROBE = (
     "import sys, json; v = sys.version_info[:3]; "
-    "print(json.dumps({'ok': (3, 11) <= v[:2] < (3, 14), "
+    "print(json.dumps({'ok': (3, 12) <= v[:2] < (3, 14), "
     "'executable': getattr(sys, '_base_executable', sys.executable), "
     "'version': '%d.%d.%d' % v}))"
 )
 TIMEOUT_SECONDS = 20
 REMEDY = (
-    "No supported Python 3.11-3.13 was found. Install Python 3.13 locally, then give "
+    "No supported Python 3.12-3.13 was found. Install Python 3.13 locally, then give "
     "its executable path to resume."
 )
 

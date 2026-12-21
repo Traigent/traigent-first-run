@@ -4991,14 +4991,14 @@ class SkillPackageTests(unittest.TestCase):
             "reachable only by a path the customer types",
             "**unverified**, not absent or supported",
             "**choose an existing environment or create the project's own.**",
-            "exactly one candidate on python 3.11-3.13: propose installing into it",
+            "exactly one candidate on python 3.12-3.13: propose installing into it",
             "several: ask which one - lettered, each with its absolute path and python version",
             "`other path` and, only when the name is free, `create .venv for this project`",
             "`no virtual environment found directly under the project root.`",
             "an unsupported version is not an absent environment",
             "`no supported virtual environment found directly under the project root`",
             "followed by each reported `skipped` clause",
-            "`<path> was skipped (declared python <version>, not 3.11-3.13; runtime identity unverified)`",
+            "`<path> was skipped (declared python <version>, not 3.12-3.13; runtime identity unverified)`",
             "an environment exists at <path>, but this run could not verify its runtime or installed-package inventory",
             "when `<project root>/.venv` is absent",
             "both creation and that install (`new-project`)",
@@ -25757,7 +25757,7 @@ class GuidanceDoesNotContradictItselfTests(unittest.TestCase):
         (
             "which interpreter runs the unambiguous opening gate",
             (
-                "if there is exactly one verified compatible python 3.11-3.13 isolated-environment candidate overall and its resolved path is inside the user's project root",
+                "if there is exactly one verified compatible python 3.12-3.13 isolated-environment candidate overall and its resolved path is inside the user's project root",
             ),
             (
                 "use the host `python3` interpreter as a narrow bootstrap for every bundled script",

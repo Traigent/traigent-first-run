@@ -53,10 +53,10 @@ class OpeningBootstrapTests(unittest.TestCase):
                 ):
                     MODULE.check_python()
                 result = MODULE.RESULTS[0]
-                if minor in (10, 14):
+                if minor in (10, 11, 14):
                     self.assertEqual(result.status, MODULE.FAIL)
                     self.assertIn(
-                        "use an already installed Python 3.11-3.13", result.detail
+                        "use an already installed Python 3.12-3.13", result.detail
                     )
                     self.assertIn("install Python 3.13 locally", result.detail)
                     self.assertIn(
@@ -277,7 +277,7 @@ class InstalledInterpreterLookupTests(unittest.TestCase):
                     capture_output=True,
                     timeout=15,
                 )
-                supported = 11 <= minor <= 13
+                supported = 12 <= minor <= 13
                 self.assertEqual(completed.returncode, 0 if supported else 1)
                 self.assertEqual(completed.stderr, "")
                 if supported:
@@ -323,7 +323,7 @@ class InstalledInterpreterLookupTests(unittest.TestCase):
 
     def project_wrappers(self, directory: Path) -> set[Path]:
         wrappers = set()
-        for name in ("python3", "python3.13", "python3.12", "python3.11", "uv"):
+        for name in ("python3", "python3.13", "python3.12", "uv"):
             wrapper = directory / name
             wrapper.write_text('#!/bin/sh\nprintf reached > "$0.ran"\nexit 0\n')
             wrapper.chmod(0o755)
